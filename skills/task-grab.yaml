@@ -1,0 +1,64 @@
+name: task-grab
+description: Grab the next high-priority task and execute the full workflow from branch creation through PR
+triggers:
+  - /sc:task-grab
+  - /task-grab
+
+prompt: |
+  I'll help you grab and execute the next high-priority task.
+
+  Let me first show you the current pending tasks:
+
+  [List pending tasks using exec MCP: cargo run --bin binks -- tasks list --status pending]
+
+  I'll now grab the highest priority task and execute the complete workflow:
+  1. Create git branch
+  2. Run planner agent to create implementation plan
+  3. Run implementer agent to write code
+  4. Run tester agent to validate changes
+  5. Create GitHub PR (if permissions allow)
+
+  You can customize the execution with options:
+  - Agent: {agent} (default: implementer)
+  - Tag filter: {tag} (optional)
+  - Minimum priority: {priority} (optional)
+  - Create PR: {create_pr} (default: true)
+
+  Executing workflow...
+
+  ```bash
+  cd /home/kblack0610/dev/home/binks-agent-orchestrator
+  cargo run --bin binks -- tasks grab --agent {agent} --create-pr {create_pr} {tag_flag} {priority_flag}
+  ```
+
+  This will:
+  1. Atomically grab the next pending task (highest priority first)
+  2. Create a git branch: task/<id>-<slug>
+  3. Execute the workflow from .binks/workflows/task-execution.toml
+     - Planner creates implementation plan
+     - Checkpoint: you review the plan
+     - Implementer writes code changes
+     - Tester validates and runs tests
+     - Checkpoint: you approve PR creation
+     - Implementer creates GitHub PR (if permitted)
+  4. Update task status to completed/failed
+  5. Display results
+
+  The workflow includes two checkpoints where you'll review progress:
+  - After planning (to approve implementation approach)
+  - After testing (to approve PR creation)
+
+  Note: PR creation requires the agent to have GitHub write permission.
+  Check agent permissions in .binks/agent-permissions.toml or the database.
+
+tools:
+  - filesystem
+  - exec
+  - git
+  - github-gh
+
+permissions:
+  - read_files
+  - write_files
+  - execute_commands
+  - git_operations

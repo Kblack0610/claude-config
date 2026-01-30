@@ -1,0 +1,41 @@
+name: task-create
+description: Decompose a plan file into manageable tasks in the database
+triggers:
+  - /sc:task-create
+  - /task-create
+
+prompt: |
+  I'll help you decompose a plan file into tasks.
+
+  Let me list available plans in /projects/plans/:
+
+  [List plans using filesystem MCP: mcp__filesystem__list_dir with path="/projects/plans/" and recursive=true]
+
+  Which plan would you like to decompose? You can provide:
+  - Full path (e.g., /projects/plans/binks-agent/feature.md)
+  - Relative path (e.g., binks-agent/feature.md)
+  - Just the filename if in the default location
+
+  Once you specify the plan, I'll execute:
+
+  ```bash
+  cd /home/kblack0610/dev/home/binks-agent-orchestrator
+  cargo run --bin binks -- tasks create --plan {plan_path} --auto-assign
+  ```
+
+  This will:
+  1. Parse the markdown plan file
+  2. Extract tasks from headers, checkboxes, or numbered lists
+  3. Detect priorities from [P0], [P1], [P2] tags
+  4. Auto-assign tasks to appropriate agents based on type
+  5. Store tasks in the database with pending status
+
+  After creating tasks, you can use /sc:task-grab to start working on them.
+
+tools:
+  - filesystem
+  - exec
+
+permissions:
+  - read_files
+  - execute_commands
